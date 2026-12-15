@@ -1,0 +1,68 @@
+\documentclass[11pt]{article}
+
+% Keep review mode for anonymous submissions.
+% After acceptance, change [review] to [final] and fill in the authors.
+\usepackage[review]{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[normalem]{ulem}
+
+\newsavebox{\crossstagebox}
+
+\graphicspath{{figures/}}
+
+\interfootnotelinepenalty=10000
+\newcommand{\dd}[1]{\textcolor{teal}{\textbf{\small [#1 -- Danish]}}}
+% \newcommand{\dd}[1]{}
+
+\newcommand{\imp}[1]{\textcolor{blue}{\textbf{\small [Important: #1 -- Danish]}}}
+% \newcommand{\imp}[1]{}
+
+\newcommand{\ddc}[2]{\textcolor{red}{\sout{#1} #2}}
+% \newcommand{\ddc}[2]{#2}
+
+% \title{When Does AI-generated Text Become Detectable? Understanding the Role of Training Dynamics in Text Distinguishability}
+% \title{The Emergence and Evolution of Text Distinguishability During LLM Post-Training}
+\title{Effects of Post-training on Distinguishability of LLM-generated Text}
+
+% Review mode hides this block. Replace it for the final version.
+\author{Author Name \\
+  Institution \\
+  \texttt{email@example.com}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/intro}
+\input{sections/related}
+\input{sections/methods}
+\input{sections/results}
+\input{sections/conclusion}
+\input{sections/limitations}
+% \input{sections/ethics}
+
+% Enable acknowledgements only for the accepted, non-anonymous version.
+% \input{sections/acknowledgements}
+
+\bibliography{acl}
+
+\appendix
+\input{sections/appendix}
+% Optional appendices go after the references:
+% \appendix
+% \input{sections/appendix}
+
+\end{document}

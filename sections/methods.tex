@@ -1,0 +1,86 @@
+% !TeX root = ../acl.tex
+\section{Method}
+\label{sec:methods}
+
+In this section we briefly describe our experimental designs covering model-training, text generation and text classification.
+
+
+\begin{figure*}[!t]
+    \centering
+
+    % First row
+    \begin{minipage}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/human_vs_llm_accuracy.pdf}
+        \caption{Human vs.\ LLM classification accuracy across SFT, DPO and RLVR. Shading denotes $\pm$1 standard deviation across ten prompt-level splits.}
+        \label{fig:human-vs-llm}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/human_vs_synth.pdf}
+        \caption{Human vs.\ LLM classification accuracy during SFT on human-written and annotated and synthetic datasets. Shading denotes $\pm$1 standard deviation across ten prompt-level splits.}
+        \label{fig:human-vs-synth}
+    \end{minipage}
+
+    \par\medskip
+
+    % Second row
+    \begin{minipage}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/cross_model_gen.pdf}
+        \caption{Cross-model classification accuracy across SFT, DPO, and RLVR. Shading denotes $\pm$1 standard deviation across ten prompt-level splits.}
+        \label{fig:cross-model-gen}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/olmo_vs_qwen.pdf}
+        \caption{Olmo vs.\ Qwen classification accuracy across SFT, DPO, and RLVR. Shading denotes $\pm$1 standard deviation across ten prompt-level splits.}
+        \label{fig:olmo-vs-qwen}
+    \end{minipage}
+\end{figure*}
+
+
+\subsection{Model Training}
+
+We use Olmo-3-7B \cite{olmo2026olmo3} and Qwen-2.5-7B \cite{qwen2025qwen25technicalreport} as base models and follow the Olmo-3-7B-Instruct post training recipe. We execute post training on the base models in three different stages: supervised finetuning, preference optimization and reinforcement learning from verifiable reward. In each of these stages, we divide the corresponding Olmo-3 post training dataset into two disjoint subsets and train each model independently on their respective subsets using the same learning rate, effective batch size, maximum sequence length, and number of optimization steps across both models.
+
+During supervised fine-tuning, we train the base models on disjoint subsets of the \texttt{Dolci-Instruct SFT} dataset \cite{olmo2026olmo3}, each containing 1 million single and multi-turn conversations\footnote{\url{https://huggingface.co/datasets/allenai/Dolci-Instruct-SFT}} covering various domains, including mathematics, coding, tool use and instruction following. We apply LoRA adapters \cite{hu2021loralowrankadaptationlarge} to the transformer blocks, as well as the embedding and unembedding layers, and optimize using cross-entropy loss computed exclusively over the assistant-generated portions of the conversations. Each model is trained with the AdamW optimizer \cite{loshchilov2019decoupledweightdecayregularization}, for one epoch, corresponding to total 3,907 optimization steps. As part of an ablation study we also construct a human-written and annotated SFT dataset by combining examples from No Robots \cite{no_robots}, Databricks Dolly 15K \cite{DatabricksBlog2023DollyV2}, Aya \cite{singh2024aya}, and OpenAssistant \cite{kopf2023openassistant}, with each subset consisting of 140K examples, and fine-tune the base models on their respective subsets under the same training configurations.
+
+In the subsequent preference optimization stage, we use the \texttt{Dolci-Instruct DPO} dataset \cite{olmo2026olmo3} consisting of preferred and rejected response pairs constructed using the preference heuristic described in Delta Learning \cite{geng2025deltalearninghypothesispreference} and LLM-as-a-judge evaluations\footnote{\url{https://huggingface.co/datasets/allenai/Dolci-Instruct-DPO}}. We partition this dataset into two disjoint subsets of 100K preference pairs each and independently optimize the final SFT checkpoints after applying LoRA adapters to the transformer blocks using the Direct Preference Optimization (DPO) algorithm \cite{rafailov2024directpreferenceoptimizationlanguage} and the AdamW optimizer for a total of 782 optimization steps.
+
+In the final training phase, we initialize each model from its DPO checkpoint, apply fresh LoRA adapters and perform RLVR on mathematical problems from the Open-Reasoner-Zero dataset \cite{hu2025openreasonerzeroopensourceapproach}. Each model is trained for 400 optimizer updates with the AdamW optimizer covering approximately 13,000 questions. We use the GRPO algorithm \cite{shao2024deepseekmathpushinglimitsmathematical} with the DAPO loss function \cite{yu2025dapoopensourcellmreinforcement} and binary correctness rewards determined by verifying the final boxed answer.
+
+We use the Hugging Face TRL library \cite{vonwerra2020trl} for all three stages of post-training and vLLM \cite{kwon2023efficientmemorymanagementlarge} to accelerate rollout generation during RLVR. We evaluate the checkpoints of both models after each stage in a few benchmarks using LM Evaluation Harness \cite{eval-harness}. Additional training details and evaluation results are provided in the appendix.
+
+
+\subsection{Text Generation}
+
+To investigate how text distribution and distinguishability of text originating from different sources evolve over the course of post-training, we analyze the intermediate checkpoints from all three stages of training: SFT, DPO and RLVR. We use the WritingPrompts dataset \cite{fan2018hierarchicalneuralstorygeneration}, a large collection of human-written stories paired with writing prompts scraped from Reddit. We sample a total of 5000 prompts along with the corresponding human-written stories from this dataset to use in our text generation pipeline. For both Olmo and Qwen, we generate one story for each prompt using the base model and intermediate checkpoints from each post-training stage, including 8 SFT checkpoints, 4 DPO checkpoints, and 4 RLVR checkpoints. Story-generation process in each case followed a one-shot setting, using each model's respective chat template. We used a temperature of 1.0, top-p of 0.95, top-k of 50, and a maximum generation length of 1500 tokens. While instruction-tuned models are capable to generate stories for a given prompt in a 0-shot setting, base models struggle to follow instructions in a similar set up, which prompted us to use a consistent one-shot setting for both base models as well as the post-trained checkpoints to ensure comparability.
+
+\subsection{Classification}
+
+After generating stories from each checkpoint, we use the resulting datasets to train classifiers for different source-distinguishability tasks. For each classification task, we train a separate classifier for each of the 17 checkpoints per model. We split the data into training, validation, and test sets using an 80:10:10 ratio, with splits performed at the prompt-ID level to prevent data leakage across sets. To reduce potential length-related biases, we truncate each story to its first 25 sentences before feeding it to the classifier. For most experiments, we use Bag-of-Words (BoW) features with logistic regression classifiers, except for the Olmo-vs-Qwen classification task, for which we additionally evaluate a ModernBERT-based \cite{warner2024smarterbetterfasterlonger} classifier. In our preliminary experiments, ModernBERT achieved very high accuracy in distinguishing LLM-generated stories from human-written ones across most checkpoints, limiting its usefulness for resolving differences across checkpoints. We suspect that this performance can partly be attributed to the ability of ModernBERT to exploit dataset specific features in the human-written Reddit stories and we provide some evidence of this in the appendix. As our objective is not to develop a general-purpose AI-text detector, but to quantify how the ease of distinguishability of LLM-generated text evolves across post-training checkpoints, we use classifier accuracy as a proxy for ease of distinguishability, while acknowledging that this measure depends on the classifier being trained and its underlying feature representation.
+
+% \subsection{Diversity}
+
+% As a complementary analysis, we also evaluate how diversity of model generated stories evolves over the course of post-training where we use the same set of 17 checkpoints across SFT, DPO and RLVR phases similar to the classification setting and generate 10 responses for each prompt from a sampled set of 100 prompts. We use these texts to quantify diversity in two ways: we use an embedding model to measure semantic diversity and we use Self-BLEU-4 score to measure lexical diversity.
+
+% For each metric, at first we compute a score within each prompt and then average equally across eligible prompts at each checkpoint. Let $y_{p,i}$ denote response $i$ to prompt $p$, and let $k_p$ be the number of responses used for that prompt.
+
+% \paragraph{Embedding cosine similarity.}
+% We use the \texttt{Qwen3-Embedding-0.6B} \cite{qwen3embedding} model with a maximum input length of 2,048 tokens and use the final non-padding token representation normalizing it to unit length and thus obtaining an embedding $e_{p,i}$. We compute the mean cosine similarity over all unordered response pairs:
+% \begin{equation}
+%     \mathrm{CosSim}_p = \frac{2}{k_p(k_p-1)}
+%     \sum_{i<j} e_{p,i}^{\top} e_{p,j}.
+% \end{equation}
+% Higher scores indicate greater embedding similarity, which we use as a proxy for lower semantic diversity.
+
+% \paragraph{Self-BLEU-4.}
+% For calculating Self-BLEU-4 score \cite{zhu2018texygenbenchmarkingplatformtext}, we tokenize each response into case-sensitive word and punctuation tokens. Each response is treated as a candidate and all other responses to the same prompt are treated as references:
+% \begin{equation}
+%     \mathrm{SelfBLEU}_p = \frac{1}{k_p}\sum_{i=1}^{k_p}
+%     \mathrm{BLEU}_4\!\left(y_{p,i},\{y_{p,j}:j\ne i\}\right).
+% \end{equation}
+% We use equally weighted modified precisions for 1--4-grams, the standard brevity penalty, and NLTK's method-1 smoothing. Higher Self-BLEU-4 indicates greater overlap in wording between responses and thus lower lexical diversity.
