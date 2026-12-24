@@ -8,6 +8,16 @@
 \usepackage{latexsym}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
+% % XeTeX reads Unicode directly, but the template's T1 fonts use 8-bit slots.
+% \ifdefined\XeTeXversion
+%   \usepackage{newunicodechar}
+%   \newunicodechar{–}{\textendash}
+%   \newunicodechar{—}{\textemdash}
+%   \newunicodechar{’}{\textquoteright}
+%   \newunicodechar{“}{\textquotedblleft}
+%   \newunicodechar{”}{\textquotedblright}
+%   \newunicodechar{ń}{\'{n}}
+% \fi
 \usepackage{microtype}
 \usepackage{inconsolata}
 \usepackage{graphicx}
@@ -15,12 +25,20 @@
 \usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage[normalem]{ulem}
-
+\usepackage{float}
+\usepackage{minitoc}
+\mtcsetrules{secttoc}{off}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable}
+\usepackage{array}
 \newsavebox{\crossstagebox}
-
 \graphicspath{{figures/}}
-
+\makeatletter
+\setlength{\@dblfptop}{0pt}
+\makeatother
 \interfootnotelinepenalty=10000
+
+
 \newcommand{\dd}[1]{\textcolor{blue}{\textbf{\small [#1 -- Danish]}}}
 % \newcommand{\dd}[1]{}
 

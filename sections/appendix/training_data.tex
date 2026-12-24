@@ -1,0 +1,34 @@
+\subsection{Training Datasets}
+
+\paragraph{Synthetic SFT data.}
+The original \texttt{Dolci-Instruct-SFT} \cite{olmo2026olmo3} dataset contains approximately 2.15 million datapoints consisting of single and multi-turn chat-type examples covering various domains such as math, coding, reasoning and tool use. We shuffle this dataset and select two non-overlapping subsets containing 1 million examples each for the two model-training runs. For one of the ablation studies, we also construct another SFT dataset by converting each preference example of the \texttt{Dolci-Instruct-DPO} \cite{olmo2026olmo3} dataset retaining only the chosen conversations and discarding the rejected conversations, which produces two training subsets of 100,000 examples each. The domain compositions of these subsets, including cumulative distributions during the early SFT phase, are shown in Figure~\ref{fig:sft-domain-mixtures}.
+
+\paragraph{Human SFT data.}
+We construct an additional SFT mixture from human-written and annotated examples using the training splits of No Robots \cite{no_robots}, Databricks Dolly 15K \cite{DatabricksBlog2023DollyV2}, Aya \cite{singh2024aya}, and OpenAssistant \cite{kopf2023openassistant} by converting all examples to a common conversation format with message roles and contents. We then concatenate the processed datasets and shuffle the resulting mixture before dividing it into two disjoint subsets. The resulting subsets contain 139,392 examples for Olmo and 139,393 examples for Qwen. Table~\ref{tab:human-sft-composition} reports the source composition of the processed human-written and annotated training mixture for Olmo and Qwen. Aya contributes approximately 72.3\% of the training examples, followed by OpenAssistant at 18.9\%, Dolly at 5.4\%, and No Robots at 3.4\%.
+
+\begin{table}[t]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{lrrr}
+        \toprule
+        Source & Olmo & Qwen & Share (\%) \\
+        \midrule
+        No Robots & 4,702 & 4,765 & 3.4 \\
+        Dolly & 7,563 & 7,401 & 5.4 \\
+        Aya & 100,756 & 100,832 & 72.3 \\
+        OpenAssistant & 26,371 & 26,395 & 18.9 \\
+        \midrule
+        Total & 139,392 & 139,393 & 100.0 \\
+        \bottomrule
+    \end{tabular}
+    \caption{\textbf{Source composition of the human SFT training datasets after partitioning.} Shares are calculated over the combined training mixture.}
+    \label{tab:human-sft-composition}
+\end{table}
+
+
+\paragraph{DPO data.}
+We shuffle the original \texttt{Dolci-Instruct-DPO} \cite{olmo2026olmo3} training split and create two non-overlapping subsets for Olmo and Qwen, each containing a total of 100,000 preference pairs.
+
+\paragraph{RLVR data.}
+We use the Open-Reasoner-Zero \cite{hu2025openreasonerzeroopensourceapproach} mathematical problem collection which contains approximately 57,000 records. We partition this collection into two equally sized subsets of 28,439 records each. We also prepend an instruction to each question requesting the models to reason within \texttt{<think>} tags and respond with the final boxed answer within \texttt{<answer>} tags. Before training, we discard any prompt that exceeds 1,024 tokens.

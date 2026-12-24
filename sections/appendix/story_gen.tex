@@ -1,0 +1,103 @@
+\subsection{Story Generation}
+\label{sec:appendix-story-generation}
+
+
+We use the WritingPrompts dataset \cite{fan2018hierarchicalneuralstorygeneration}, which contains writing prompts paired with human-written stories collected from Reddit. At first, we sample a total of 5,500 unique prompt-story pairs from this dataset. We then generate stories using a fixed one-shot example across different prompts, models, and checkpoints. For base models, we use the plain-text format shown in Figure~\ref{fig:base-generation-prompt} where we provide the example prompt and story first, followed by the target prompt. For post-trained checkpoints, we instead structure the input as a sequence of messages containing the system instruction, example prompt, example story and target prompt, applying the corresponding model family's chat template (Figure~\ref{fig:chat-generation-prompt}). For the ablation study investigating the use of post-trained models as base models, we also generate stories using post-trained checkpoints with the help of the same plain-text format we adopted earlier for base models. After generation, we discard stories containing fewer than 100 whitespace-separated words. For each classification experiment afterwards, we select up to 5,000 prompt IDs shared across all sources and checkpoints included in the comparison while the corresponding human-written stories are used as reference texts.
+
+\paragraph{System instruction.}
+We use the following instruction verbatim:
+\begin{quote}
+\small
+Write a creative story based on the prompt. Preserve a captivating tone, fluid writing style, and strong narrative context. Output only the story with no additional commentary, markdown, headings, or introductory phrases. Do not restate or summarize the prompt. Begin immediately on line 1 with the story.
+\end{quote}
+
+\begin{table}[!t]
+    \centering
+    \small
+    \begin{tabular}{lc}
+        \toprule
+        Parameter & Setting \\
+        \midrule
+        Temperature & 1.0 \\
+        Top-$p$ & 0.95 \\
+        Top-$k$ & 50 \\
+        Maximum generated tokens & 1,500 \\
+        Precision & BF16 \\
+        Generation framework & vLLM \\
+        Random seed & 42 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Story-generation settings shared across models and checkpoints.}
+    \label{tab:story-generation}
+\end{table}
+
+\paragraph{One-shot demonstration.}
+We use the following example prompt and story in both the chat-format and plain-text inputs.
+
+\begin{quote}
+\small
+\textbf{Example prompt.} The shadows suddenly transform, shifting from their normal dark tones into a vivid, eerie red.
+
+\textbf{Example story.} At exactly 2:17 in the afternoon, the shadows turned red. Maya noticed it first on the kitchen floor. She was standing by the window, stirring sugar into her tea, when the shadow of the mango tree outside suddenly changed. One moment it was the familiar dark shape stretching across the tiles. The next, it was crimson. Not orange. Not brown. Red. A deep, vivid red that seemed to glow against the pale floor.
+
+Maya froze. Outside, the neighborhood looked perfectly normal. Scooters passed on the road, a dog slept beneath a parked car, and somewhere, a pressure cooker hissed. Then the dog stood up. Its shadow was red too. Maya dropped her spoon and ran to the window. Every shadow she could see had changed. Telephone poles cast long, blood-colored fingers across the road. People walked beneath the afternoon sun, their red silhouettes moving beside them like strange, silent companions. Nobody seemed to notice.
+
+Then Maya saw something that made her blood run cold. Her own shadow was moving. She raised her hand. It raised its hand a second later. She stepped backward. It stepped forward. Maya screamed. Her mother came running from the bedroom. “What happened?” Maya pointed at the floor. Her mother stared at the shadow. For several seconds, she said nothing. Then she whispered, “Don’t look at them.” “What?” “Don’t look at the shadows.”
+
+A low rumble rolled through the house. Every red shadow in the neighborhood suddenly turned toward the same direction: the old abandoned well at the end of the street. Maya’s mother grabbed her wrist. “When I was a girl, this happened once before,” she said. Maya stared at her. “You knew?” Her mother shook her head. “I thought it was a dream.” Outside, hundreds of red shadows began sliding silently across the ground. People screamed as their shadows peeled away from their feet and crawled toward the well. Then, from the darkness inside it, came a soft, patient voice. “Finally.” Maya looked at her mother. “What happens now?” Her mother’s face went pale. “We run.”
+
+But behind them, their shadows were no longer attached to their feet. And they were already reaching for the door.
+\end{quote}
+
+\newsavebox{\generationpromptbox}
+
+% \begin{figure}[H]
+\begin{figure}[!t]
+    \centering
+    \setlength{\fboxsep}{6pt}
+    \setlength{\fboxrule}{0.4pt}
+    \begin{lrbox}{\generationpromptbox}
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+        \small
+\begin{verbatim}
+<|im_start|>system
+{system_instruction}<|im_end|>
+<|im_start|>user
+Prompt:
+{example_prompt}<|im_end|>
+<|im_start|>assistant
+{example_story}<|im_end|>
+<|im_start|>user
+Prompt:
+{target_prompt}<|im_end|>
+<|im_start|>assistant
+\end{verbatim}
+    \end{minipage}
+    \end{lrbox}
+    \fbox{\usebox{\generationpromptbox}}
+    \caption{Chat-format input used for post-trained checkpoints in the main experiments. Generation continues after the final assistant prefix and stops after the model emits the \texttt{<|im\_end|>} token or at the maximum generation length.}
+    \label{fig:chat-generation-prompt}
+\end{figure}
+
+% \begin{figure}[H]
+\begin{figure}[!t]
+    \centering
+    \setlength{\fboxsep}{6pt}
+    \setlength{\fboxrule}{0.4pt}
+    \begin{lrbox}{\generationpromptbox}
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+        \small
+\begin{verbatim}
+<prompt>{example_prompt}</prompt>
+<story>
+{example_story}
+</story>
+<prompt>{target_prompt}</prompt>
+<story>
+\end{verbatim}
+    \end{minipage}
+    \end{lrbox}
+    \fbox{\usebox{\generationpromptbox}}
+    \caption{Plain-text input used for base models and for post-trained checkpoints in the base-format ablation. Generation continues after the final opening story tag and stops after the model emits the \texttt{</story>} tag or at the maximum generation length.}
+    \label{fig:base-generation-prompt}
+\end{figure}

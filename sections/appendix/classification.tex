@@ -1,0 +1,181 @@
+\subsection{Classification Methodology}
+\label{sec:classification-methods}
+
+We use the model-generated stories from each checkpoint along with the corresponding human-written stories to perform three types of classification: Olmo vs. Human, Qwen vs. Human and Olmo vs. Qwen.
+
+Before training the classifiers, we segment each story using spaCy's English sentencizer and retain at most its first 25 sentences to reduce length-related differences between sources. We also assign a unique ID to each prompt and retain at most 5,000 shared prompt IDs for each of the classification tasks and construct the training, validation and test sets by splitting the resulting dataset in an 80:10:10 ratio at the prompt-ID level. With one story for each source and each prompt, this yields at most 8,000 stories for training and 1,000 stories each for validation and test.
+
+For most of our classification tasks, we use a simple logistic regression classifier with Bag of Words (BoW) features. We apply lowercasing on the text, remove the built-in English stop words and use raw counts of word unigrams, bigrams, and trigrams, implemented with scikit-learn's CountVectorizer and retain at most 1,000 features ranked by frequency in the training corpus. The vocabulary is fitted on the training partition and then applied to validation and test sets. We then train logistic regression classifiers with a maximum of 1,000 iterations and select the inverse regularization strength $C$ from $\{0.01,0.1,1,10\}$ using the best weighted F1 score on the validation set and then evaluate the selected classifier on the test partition. For the main BoW experiments, we repeat splitting, feature extraction, hyperparameter selection, and evaluation using ten seeds. We plot mean test accuracy for each checkpoint, while the shaded regions indicate $\pm$1 sample standard deviation across the ten prompt splits.
+
+For the inter-model distinguishability task, we also finetune a ModernBERT-based \cite{warner2024smarterbetterfasterlonger} classifier using the same sentence preprocessing steps as for BoW. We then tokenize the inputs using the model's tokenizer and truncate them to 1,024 tokens. For each checkpoint, we retain at most 5,000 shared prompt IDs and construct a fixed 80:10:10 prompt-level split. We train with three random seeds while keeping this data split fixed. We train the classifier for a maximum of 15 epochs, evaluating it on the validation set after each epoch, and use early stopping with a patience of four evaluations. Finally, we select the classifier checkpoint with the highest weighted F1 score on the validation set and evaluate it on the test set. Similar to BoW, we plot mean test accuracy for each checkpoint while the shaded regions indicate $\pm$1 sample standard deviation across the three training seeds.
+
+The classifier configurations are summarized in Tables~\ref{tab:bow-lr-config} and~\ref{tab:modernbert-config}.
+
+\begin{table}[!t]
+    \centering
+    \small
+    \begin{tabular}{lc}
+        \toprule
+        Hyperparameter & Setting \\
+        \midrule
+        Feature representation & Raw word counts \\
+        Word n-gram range & 1--3 \\
+        Maximum vocabulary size & 1,000 \\
+        Maximum sentences per story & 25 \\
+        Classifier & Logistic regression \\
+        Inverse regularization $C$ & $\{0.01,0.1,1,10\}$ \\
+        Maximum iterations & 1,000 \\
+        Selection metric & Validation weighted F1 \\
+        Train / validation / test & 80 / 10 / 10\% \\
+        Solver & L-BFGS \\
+        Regularization penalty & L2 \\
+        \bottomrule
+    \end{tabular}
+    \caption{BoW logistic regression configuration. The vocabulary is fitted only on training text. We select $C$ separately for each run using weighted F1 score on the validation set.}
+    \label{tab:bow-lr-config}
+\end{table}
+
+\begin{table}[!t]
+    \centering
+    \small
+    \begin{tabular}{lc}
+        \toprule
+        Hyperparameter & Setting \\
+        \midrule
+        Model & ModernBERT-base \\
+        Learning rate & $3\times10^{-5}$ \\
+        Training batch size & 64 \\
+        Evaluation batch size & 64 \\
+        Gradient accumulation steps & 1 \\
+        Maximum training epochs & 15 \\
+        Weight decay & 0.01 \\
+        Maximum input tokens & 1,024 \\
+        Early-stopping patience & 4 epochs \\
+        Selection metric & Validation weighted F1 \\
+        Precision & BF16 \\
+        Optimizer & AdamW \\
+        LR scheduler & Linear \\
+        Warmup steps & 0 \\
+        \bottomrule
+    \end{tabular}
+    \caption{ModernBERT classification configuration.}
+    \label{tab:modernbert-config}
+\end{table}
+
+\subsection{Story Length Analysis}
+\label{sec:story-length-analysis}
+
+Although we retain at most the first 25 sentences of each story for the classification tasks, the resulting stories may still differ in word count. Figure~\ref{fig:word-count-distributions} compares word-count distributions for Olmo and Qwen at four selected checkpoints using the same prompts. The distributions of stories generated by Olmo and Qwen overlap substantially across all four selected checkpoints, despite their differences in inter-model classification accuracy, suggesting that the length differences are unlikely to be a major driver of inter-model classification accuracy.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/word_count_distributions.pdf}
+    \caption{\textbf{Word-count distributions of stories generated by Olmo and Qwen.} Each length distribution uses stories generated from the same set of prompts. The distributions overlap substantially across all four checkpoints, suggesting that length differences have little impact on inter-model classification accuracy.}
+    \label{fig:word-count-distributions}
+\end{figure}
+
+
+\subsection{Additional Classification Results}
+\label{sec:additional-classification-results}
+
+\paragraph{SFT optimization ablations.}
+Figure~\ref{fig:sft-optimization-ablations} shows Olmo vs. Qwen classification accuracy under the alternative SFT configurations described above. Due to computational constraints, we do not train these runs for one full epoch and restrict evaluation to approximately the first 179k training examples per model. Across all three configurations, classification accuracy initially increases and subsequently declines within the evaluated range.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/inverted_v_optim_ablations.pdf}
+    \caption{Olmo vs. Qwen BoW classification accuracy under three alternative SFT configurations: AdamW without warmup, AdamW with reduced momentum, and Adafactor with full-parameter fine-tuning. These SFT runs cover approximately the first 179k training examples per model.}
+    \label{fig:sft-optimization-ablations}
+\end{figure}
+
+\paragraph{SFT on preferred DPO responses.}
+Figure~\ref{fig:sft-preferred-dpo-results} shows the corresponding trajectory when each model is fine-tuned on its 100K-example subset of preferred DPO responses. Classification accuracy rises from approximately 72\% for the base models to 92\% at the first evaluated SFT checkpoint, then declines to approximately 76\% after the completion of one epoch.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/inverted_v_sft_on_dpo_data.pdf}
+    \caption{Olmo vs. Qwen BoW classification accuracy during SFT on preferred responses from the DPO dataset, using 100K training examples per model.}
+    \label{fig:sft-preferred-dpo-results}
+\end{figure}
+
+\paragraph{Story generation without chat templates.}
+Figure~\ref{fig:base-format-classification} shows inter-model classification accuracy when the corresponding post-trained checkpoints were used to generate stories using the same plain-text one-shot format as the base models. The classification accuracy initially increases and subsequently declines in this case as well, indicating that the non-monotonic trajectory also occurs when models are being used without chat templates.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/inverted_v_storygen_as_base.pdf}
+    \caption{Olmo vs.\ Qwen BoW classification accuracy when stories are generated using the plain-text one-shot format for both base and post-trained checkpoints.}
+    \label{fig:base-format-classification}
+\end{figure}
+
+\paragraph{Cross-stage generalization.}
+Figure~\ref{fig:cross-stage-accuracy-full} provides an enlarged version of Figure~\ref{fig:cross_stage_acc_heatmap} with all 17 checkpoints. Each row corresponds to a BoW classifier trained to distinguish Olmo from Qwen at one checkpoint and evaluated across all checkpoints using the test set containing stories corresponding to the same held-out prompts.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/cross_stage_acc_heatmap.pdf}
+    \caption{\textbf{Cross-stage Olmo vs.\ Qwen classification accuracy.} Rows and columns in the heatmap indicate training and evaluation checkpoints respectively. Orange outlines along the diagonal denote classifier accuracy in which the training and test stories were generated by the same model checkpoints. The purple dashed box in the lower-right corner highlights comparable cross-stage accuracy from SFT-832K through RLVR-13K.}
+    \label{fig:cross-stage-accuracy-full}
+\end{figure*}
+
+
+\paragraph{Discriminative lexical features.}
+Table~\ref{tab:bow-features} lists the top five features favoring each class in the BoW logistic regression classifiers at three selected checkpoints. Features are ranked by the magnitude of their coefficients in the direction favoring the corresponding class. We use a single prompt-level split for this analysis. Human-favoring features can change across checkpoints despite the fixed human texts because each classifier compares them against a different set of model-generated stories.
+
+\begin{table*}[!t]
+    \centering
+    \small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}ll
+    >{\raggedright\arraybackslash}p{0.22\textwidth}
+    >{\raggedright\arraybackslash}p{0.22\textwidth}
+    >{\raggedright\arraybackslash}p{0.22\textwidth}@{}}
+    \toprule
+    Comparison & Favors & Base & SFT-64K & SFT-1M \\
+    \midrule
+    Human--Olmo & Human
+    & did, ca, looking, fuck, slowly
+    & ca, course, slowly, did, going
+    & ca, slowly, going, quickly, getting \\
+    \addlinespace[4pt]
+    & Olmo
+    & didn, wasn, maya, couldn, don
+    & blinked, shadow, didn, pressed, don
+    & pressed, don, shadow, blinked, didn \\
+    \midrule
+    Human--Qwen & Human
+    & ca, fuck, shit, damn, guys
+    & ca, quickly, times, going, large
+    & ca, looking, slowly, quickly, fuck \\
+    \addlinespace[4pt]
+    & Qwen
+    & maya, named, couldn, didn, don
+    & blinked, couldn, shadow, laughter, shadows
+    & shadow, pressed, blinked, didn, beneath \\
+    \midrule
+    Olmo--Qwen & Olmo
+    & whispered, glanced, stared, blinked, faint
+    & spoke, tapped, wasn, sharp, fog
+    & red shadows, instead, shaped, says, remembered \\
+    \addlinespace[4pt]
+    & Qwen
+    & suddenly, taking, run, depths, mom
+    & remembered, screamed, couldn, shimmered, older
+    & held, waited, weight, stared, traced \\
+    \bottomrule
+\end{tabular}
+    \caption{\textbf{Top five BoW features favoring each class at selected checkpoints, listed in descending order of coefficient magnitude in the direction favoring the corresponding class.}}
+    \label{tab:bow-features}
+\end{table*}
+
+\subsection{Domain Distribution of Synthetic SFT Data}
+\label{sec:sft-domain-distribution}
+Figure~\ref{fig:sft-domain-mixtures} summarizes the domain composition of the synthetic SFT subsets of our main SFT-1M run for Olmo and Qwen using the dataset's domain labels during the early SFT phase. We report cumulative proportions after 25, 50, 100, 200, and 400 optimizer updates, corresponding to 6,400, 12,800, 25,600, 51,200, and 102,400 examples, respectively, as well as proportions in each full 1 million example subsets. The domain compositions match closely between Olmo and Qwen and remain broadly stable across the analyzed batches.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth,height=0.88\textheight,keepaspectratio]{figures/domain_mixtures.pdf}
+    \caption{\textbf{Domain distributions of the synthetic SFT data.} The two columns correspond to Olmo and Qwen, whereas the rows denote cumulative distributions at selected optimizer steps and the distribution in the full training subsets.}
+    \label{fig:sft-domain-mixtures}
+\end{figure*}
