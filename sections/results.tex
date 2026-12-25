@@ -1,95 +1,113 @@
 % !TeX root = ../acl.tex
 \section{Results}
 \label{sec:results}
-In this section we present the results of our experiments on the effect of post-training on text distinguishability of model generated text.
 
-\dd{it might help to clearly identify contributors to detectability, including (a) training phase/objective, (b) nature of training data, and then argue about their effects}
+In this section, we present our findings on how post-training affects the detectability of model-generated text, focusing on two factors: the training stage and its associated objective (SFT, DPO, and RLVR), and the source of SFT supervision (human-written or synthetic data). We study their influence on the detectability of model-generated text from human writing, and additionally examine how outputs from different model families become distinguishable from one another during post-training.
+
+\begin{figure*}[t]
+    \centering
+
+    % First row
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/human_vs_llm_accuracy.pdf}
+        \caption{}
+        \label{fig:human-vs-llm}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/cross_model_gen.pdf}
+        \caption{}
+        \label{fig:cross-model-gen}
+    \end{subfigure}
+
+    \par\medskip
+
+    % Second row
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/human_vs_llm_human_sft.pdf}
+        \caption{}
+        \label{fig:human-vs-llm-human-sft}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/human_vs_llm_synth_sft.pdf}
+        \caption{}
+        \label{fig:human-vs-llm-synth-sft}
+    \end{subfigure}
+
+    \caption{\textbf{Human vs.\ LLM classification accuracy across SFT, DPO, and RLVR.}
+    (a) Model outputs become easier to distinguish from human writing early during synthetic-data SFT, with little change during subsequent DPO and RLVR.
+    (b) Cross-model generalization improves during SFT and remains relatively stable thereafter.
+    (c) SFT on 140K human-written and annotated examples reduces detectability, an effect reversed by subsequent DPO and RLVR.
+    (d) SFT on 140K synthetic examples yields a trajectory similar to that of the full-scale experiment in (a).
+    Shaded regions around the curves denote $\pm$1 standard deviation across ten prompt-level splits.}
+    \label{fig:human-vs-llm-results}
+\end{figure*}
 
 \subsection{Human vs. LLM Classification}
+\label{sec:human-vs-llm}
 
-\dd{I'd rephrase it a bit differently: LLMs outputs become easier to distinguish from human writing during... or LLM outputs become more detectable across...}
-\textbf{Human-vs-LLM distinguishability increases during SFT and remains relatively stable during DPO and RLVR.} Performing SFT on a base model using the synthetic datasets makes model-generated text increasingly distinguishable from human-written text. Following a small initial decline, human-vs-LLM classification accuracy increases during the early stages of SFT and subsequently plateaus, with relatively little change during DPO and RLVR. For Qwen, classification accuracy increases from 91\% at the base-model stage to 96\% at the SFT-1M stage (after one full epoch over the dataset). Similarly, for Olmo, classification accuracy increases from 92\% at the base-model stage to 96\% at the final SFT stage (Figure \ref{fig:human-vs-llm}).
+\noindent\textbf{LLM outputs become easier to distinguish from human writing during synthetic-data SFT and remain highly distinguishable throughout DPO and RLVR.}
+While base model outputs are already distinguishable from human-written text, SFT on synthetic data increases the ease of detectability further (Figure~\ref{fig:human-vs-llm}).  For Qwen, classification accuracy increases from 91.1\% to 96.6\%, while for Olmo, it increases from 92.4\% to 95.7\%, within the first 64K training examples alone. Interestingly, most of the increase in distinguishability occurs within this small fraction of the SFT dataset, with relatively little change over the remainder of SFT. Subsequent DPO and RLVR phases result in comparatively minor variations in classification accuracy. This suggests that the lexical characteristics that make LLM-generated outputs more detectable from human writing emerge early during synthetic-data SFT and persist throughout subsequent post-training stages.
 
-\dd{I'd suggest making a bigger deal about this and the below finding! Right now, it is said plainly as a matter of fact.} 
+\noindent\textbf{The detectability of LLM outputs follows contrasting trajectories depending on the source of SFT supervision.}
+To examine the role of SFT data, we perform SFT on both models using our human-written and annotated dataset of 140K examples. For a fair comparison, we also randomly sample 140K examples from each of the original synthetic SFT datasets and train the base models on this data under identical training configurations. We subsequently perform DPO followed by RLVR under both settings. As can be seen in Figure~\ref{fig:human-vs-llm-results}(d), SFT on synthetic data exhibits a similar trajectory to that observed in our full-scale SFT experiments. However, SFT on our human-written and annotated data makes model outputs harder to detect from human writing (Figure~\ref{fig:human-vs-llm-results}(c)). At the final SFT checkpoint, classification accuracy is approximately 90\% for Qwen and 88\% for Olmo in the human-data SFT, compared to 96\% and 95\% respectively under the matched synthetic-data SFT. Classification accuracy on text generated by the final SFT checkpoint under human-data SFT falls below the accuracy of the classifier trained on the base model outputs.
 
-% \begin{figure}[h]
-%     \centering
-%     \includegraphics[width=\linewidth]{figures/human_vs_llm_accuracy.pdf}
-%     \caption{Human vs.\ LLM classification accuracy across SFT, DPO and RLVR. Shading denotes $\pm$1 standard deviation across ten prompt-level splits.}
-%     \label{fig:human-vs-llm}
-% \end{figure}
-
-\noindent\textbf{SFT on human-written and annotated data reduces human-vs-LLM distinguishability, in contrast to SFT on synthetic data.} \dd{Here I'd suggest to use more active phrasing rather than saying ``human-vs-llm distinguishability'' reduces.} To examine the effect of the training dataset during the SFT phase, we also perform SFT on both models using a human-written and annotated dataset of 140K data points that we constructed. To ensure a fair comparison, we randomly sample 140K data points from each of the original Olmo and Qwen SFT-1M datasets and train each model on the two datasets under identical training configurations (i.e., the same batch size, learning rate scheduler, optimizer, etc.). SFT on human-written and annotated data yields lower classification accuracy than SFT on synthetic data, where classification accuracy against human-written text for both models at the final checkpoint falls below classification accuracies at the base model stage. At the final 140K-example checkpoint, classification accuracy under human-data SFT is approximately 89\% for Qwen and 87\% for Olmo, compared with 96\% for both models under matched synthetic-data SFT (Figure \ref{fig:human-vs-synth}). \dd{need to spell out what does this result say about the broader questions we are after}
-
+Interestingly, the subsequent DPO and RLVR phases after human-data SFT makes model-generated text easier to detect, with classification accuracy reaching 96\% for Qwen and 94\% for Olmo. In contrast, classification accuracy remains relatively stable during DPO and RLVR following the small-scale synthetic-data SFT. This indicates that the stability in classification accuracy observed during the DPO and RLVR phases in our full-scale post-training experiments is not restricted to models that have undergone extensive SFT. These findings suggest that the source of SFT data plays an important role in shaping both the detectability of model-generated text as well as how it evolves during subsequent post-training stages.
 
 
 \noindent\textbf{Cross-model generalization improves during SFT.} 
-\dd{Before directly diving in the results of cross-model generalizations, I'd suggest motivating why this is an interesting experiment to begin with. For instance, one way to motivate this (there might be others) is to say that we are curious to see if the classifiers are learning to detect human writing from non-human writing? or are LLM outputs similar enough that a classifier trained to do LLM1 vs human could potentially work for LLM2 vs human.}
-To examine whether a classifier trained to distinguish human-written stories from stories generated by one model can also correctly classify stories generated by the other model, we train a classifier at each checkpoint to distinguish human-written stories from source-model stories and evaluate its accuracy on held-out human-written stories and target-model stories from the corresponding checkpoint. We observe an overall improvement in cross-model generalization during the SFT phase, while classification accuracy remains relatively stable during the DPO and RLVR phases (Figure \ref{fig:cross-model-gen}).
+Our earlier experiments show that model-generated text becomes easier to detect during SFT and remains detectable through out the DPO and RLVR phases as well. But are the lexical features learnt by the classifier specific to each model, or do they generalize across models? To answer this question, we train a classifier at each checkpoint throughout SFT, DPO, and RLVR to distinguish human-written stories from stories generated by one model and then evaluate the classifier on held-out human-written stories and stories generated by the other model at the corresponding checkpoint. We find that cross-model classification accuracy generally improves during SFT and remains relatively stable during DPO and RLVR (Figure~\ref{fig:cross-model-gen}). This suggests that as SFT progresses, different models develop similar lexical patterns that make their outputs easier to distinguish from human writing, which may partly explain why existing AI-text detectors generalize across models.
 
-\begin{figure}[!t]
+\begin{figure*}[t]
+    \centering
+
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/olmo_vs_qwen.pdf}
+        \caption{}
+        \label{fig:olmo-vs-qwen}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/dpo-rlvr-from-early-sft.pdf}
+        \caption{}
+        \label{fig:dpo-rlvr-from-early-sft}
+    \end{subfigure}
+
+    \caption{\textbf{Inter-model classification accuracy across post-training stages.}
+    (a) Olmo and Qwen outputs become easier to distinguish during early SFT and increasingly difficult to distinguish during late SFT, with little change during subsequent DPO and RLVR.
+    (b) Classification accuracy remains relatively stable during DPO and RLVR even when starting from an earlier SFT checkpoint (SFT-256K instead of SFT-1M).
+    Shaded regions around the curves denote $\pm$1 standard deviation across ten prompt-level splits.}
+    \label{fig:inter-model-results}
+\end{figure*}
+
+\subsection{Inter-Model Classification}
+
+\noindent\textbf{Inter-model distinguishability follows an inverted-V-shaped trajectory during SFT.} The cross-entropy objective used during SFT encourages models to approximate the underlying distribution of the training data. The SFT-1M subsets created for Olmo and Qwen, although disjoint, were sampled from the same \texttt{Dolci-Instruct SFT} dataset. So one would expect model-generated text to become similar and thus harder to distinguish from each other as the models are trained on more and more data. Surprisingly, this is not what we observe in the Olmo vs. Qwen classification setting. During the SFT phase, we observe an inverted-V-shaped trajectory of classification accuracy, where model-generated text becomes easier to distinguish initially with classification accuracy peaking as high as 92\% at SFT-64K stage before becoming less distinguishable under our classifier in the later phase of SFT as training progresses, ending with 70\% accuracy at the final SFT-1M stage (Figure~\ref{fig:inter-model-results}(a)). However, during DPO and RLVR phase of training we do not see any noticeable difference in distinguishability, which is inline with findings described in Section \ref{sec:human-vs-llm}.  To examine whether this trend is roboust and not merely an artifcat of using a lexical classifier, we also train a ModernBERT-based classifier in this setting and observe a very similar inverted-V shaped trajectory like our BoW Logistic Regression across all three stages (Figure~\ref{fig:inter-model-results}(a)).
+
+
+To examine whether the observed non-monotonic trajectory of classifier accuracy is an artifact of our experimental setup, we conduct a series of ablation studies varying the text-generation process, base models, training configurations, and SFT datasets. The inverted-V-shaped trajectory persists when stories are generated in a one-shot setting without chat templates (i.e., when instruction tuned model is used as text-completion models).\footnote{This experiment is partly motivated by Anthropic's \href{https://alignment.anthropic.com/2026/psm/}{Persona Selection Model}, particularly the discussion in Appendix~A.} We observe a similar trajectory both when training Olmo and Qwen on the same SFT subset and when training two instances of the Qwen base model on disjoint SFT subsets sampled from the same dataset (i.e., the original Qwen and Olmo SFT subsets) (Figure~\ref{fig:inter-model-ablations}(d)). These results suggest that neither differences in base model initialization nor differences in SFT training data explain the non-monotonic trajectory. Furthermore, the trajectory persists when removing learning rate warmup, reducing the momentum coefficient ($\beta_1$) of AdamW, or replacing AdamW with Adafactor \cite{shazeer2018adafactoradaptivelearningrates, marek2025smallbatchsizetraining}. Finally, we observe a similar trajectory when performing SFT on an alternative dataset consisting of preferred responses from the DPO dataset. Together, these results suggest that the observed non-monotonicity in classification accuracy persists across a diverse range of generation protocols, base model initializations, training configurations, and SFT datasets. Recent work by \citet{suzuki2025naturalfingerprintslargelanguage} has shown that natural fingerprints can emerge in LLM-generated text from subtle differences in the training process such as parameter sizes, optimization settings, and even random seeds. We hypothesize that the observed inverted-V-shaped trajectory reflects the emergence of such fingerprints during the early SFT phase and their subsequent attenuation as training progresses. We leave a more detailed investigation of the mechanisms underlying this trajectory to future work. Detailed experimental configurations and classification trajectories for these ablations are provided in Appendix \ref{sec:post-training-config} and \ref{sec:additional-classification-results}.
+
+\noindent\textbf{Inter-model distinguishability remains relatively stable during DPO and RLVR even when starting from an earlier SFT checkpoint.}
+
+The SFT dataset used to train both Olmo and Qwen is substantially larger than the DPO and RLVR datasets. One may therefore wonder whether the relatively small effect of DPO and RLVR on inter-model distinguishability, compared to SFT, can be attributed to differences in dataset size or to model outputs already becoming relatively similar by the end of SFT. To investigate these possibilities, we perform DPO and RLVR starting from an earlier SFT checkpoint (SFT-256K stage, where the models have seen only a quarter of the full SFT dataset containing 1 million examples and the inter-model classification accuracy is 88\%) and follow a similar text-generation and classification process.  However, even in this setting, we do not observe any substantial change in classification accuracy during DPO and RLVR (Figure~\ref{fig:dpo-rlvr-from-early-sft}), suggesting that the relatively small changes during the later two stages are not solely attributable to the amount of preceding SFT or to the models already becoming relatively similar by its final checkpoint.
+
+\begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]
-        {figures/cross_stage_acc_heatmap.pdf}
-    \caption{Cross-stage OLMo vs.\ Qwen classification accuracy.
-    Rows indicate training checkpoints; columns indicate evaluation
-    checkpoints. Orange outlines mark same-stage evaluations,
-    whose advantage diminishes during later phases of training.
-    The purple dashed box highlights comparable cross-stage
-    accuracy from SFT 832k through RLVR 13k.}
+        {figures/cross_stage_acc_heatmap_tiny.pdf}
+
+    \caption{\textbf{Cross-stage Olmo vs.\ Qwen classification accuracy.} Rows and columns indicate training and evaluation checkpoints, respectively. Orange outlines along the diagonal denote evaluations where training and test stories are generated by the same model checkpoints. The purple dashed box (SFT-1M through RLVR-13K) highlights the improved generalization across checkpoints in the later stages of post-training, with classifiers achieving comparable accuracy on stories generated at neighboring checkpoints. An enlarged version of this heatmap is provided in the appendix (Figure~\ref{fig:cross-stage-accuracy-full}).}
+
     \label{fig:cross_stage_acc_heatmap}
 \end{figure}
 
-\begin{figure}[!t]
-    \centering
-    \includegraphics[width=\linewidth]
-        {figures/dpo-rlvr-from-early-sft.pdf}
-    \caption{Classification accuracy across DPO and RLVR
-    when starting from SFT-256K instead of SFT-1M.
-    Shading denotes $\pm$1 standard deviation across ten
-    prompt-level splits.}
-    \label{fig:dpo-rlvr-from-early-sft}
-\end{figure}
+\noindent\textbf{Cross-stage generalization improves in the later stages of post-training.} Although our earlier results show relatively little change in inter-model distinguishability during the DPO and RLVR phases, they do not reveal whether classifiers rely on similar distinguishing features across checkpoints. We therefore ask whether a classifier trained to distinguish the outputs of Olmo and Qwen at one checkpoint can also distinguish their outputs at other checkpoints. To investigate this, we train a classifier at each checkpoint and evaluate its classification accuracy across all 17 checkpoints. We restrict our analysis to prompts for which we have generations from both the models at every checkpoint and use the same prompt-level splits for the training, validation, and test sets throughout to prevent data leakage across checkpoints.
 
-\noindent\textbf{Human-vs-LLM distinguishability remains relatively stable during DPO and RLVR even when starting from an earlier SFT checkpoint.} \dd{Here too, I would suggest motivating the experiment a bit before presenting the result.} The SFT dataset used to train both Olmo and Qwen is substantially larger than the DPO and RLVR datasets. One may therefore wonder whether the relatively small effect of DPO and RLVR on text distinguishability, compared to SFT, can be attributed to differences in dataset size or to model outputs already becoming relatively similar by the end of SFT \dd{Yes, I'd start the paragraph with this motivation and then present the result}. To investigate these possibilities, we perform DPO and RLVR starting from an earlier SFT checkpoint (SFT-256K stage, where the models have seen only a quarter of the full SFT dataset containing 1 million examples and the inter-model classification accuracy is 88\%) and follow a similar text generation and classification process.  However, even in this setting, we do not observe any substantial change in classification accuracy during DPO and RLVR (Figure~\ref{fig:dpo-rlvr-from-early-sft}), suggesting that the relatively small changes during DPO and RLVR are not solely attributable to the amount of preceding SFT or to the models already becoming relatively similar by its final checkpoint. Prior work by \citet{mukherjee2025reinforcementlearningfinetunessmall} has shown that post-training methods such as GRPO and DPO induce sparse parameter updates even in the absence of explicit sparsity-promoting regularization or architectural constraints, whereas SFT produces substantially denser updates. We hypothesize that the relatively small changes in text distinguishability observed during DPO and RLVR may partly be attributed to this difference in parameter update sparsity.
-\dd{might be cool to back this with a number}
-
-\subsection{Olmo vs. Qwen Classification}
-
-\dd{you may want to rename this section}
-
-\noindent\textbf{Inter-model distinguishability follows an inverted-V-shaped trajectory during SFT.} The cross-entropy objective used during SFT encourages models to approximate the underlying distribution of the training data. The SFT-1M subsets created for Olmo and Qwen, although disjoint, were sampled from the same \texttt{Dolci-Instruct SFT} dataset. So one would expect model generated text to become similar and thus harder to distinguish from each other as the models are trained on more and more data. Surprisingly, this is not what we observe in the Olmo vs. Qwen classification setting. During the SFT phase, we observe model generated text \ddc{becoming}{becomes} easier to distinguish initially with classification accuracy peaking as high as 92\% at SFT-64K stage before becoming less distinguishable under our classifier in the later phase of SFT as training progresses, ending with 70\% accuracy at the final SFT-1M stage (Figure \ref{fig:olmo-vs-qwen}). \dd{you can mention here that this is a V-shape trend and then point to figure.} However, during DPO and RLVR phase of training we do not see any noticeable difference in distinguishability \dd{you can add: "which is inline with findings described in Section 4.1"}. We also use a ModernBERT based classifier in this setting and observe a very similar inverted-V shaped trajectory like our BoW Logistic Regression across all three stages (Figure \ref{fig:olmo-vs-qwen}). \dd{the last line comes across as abrupt, maybe you can say that to see if this trend is robust and not merely an artifact of using lexical classifier, we also train...}
-
-\begin{figure}[!t]
-    \centering
-    \includegraphics[width=\linewidth]
-        {figures/inverted-v-ablation-base-model-and-dataset.pdf}
-    \caption{Effects of dataset and base model differences.
-    Shading denotes $\pm$1 standard deviation across ten
-    prompt-level splits.}
-    \label{fig:dataset-and-base-model-ablation}
-\end{figure}
-
-To examine whether the observed non-monotonic trajectory of classifier accuracy is an artifact of our experimental setup, we conduct a series of ablation studies varying the text-generation process, \ddc{base model difference}{base models}, training configurations, and SFT \ddc{dataset}{datasets}. The inverted-V-shaped trajectory persists when stories are generated in a one-shot setting without chat templates (i.e., when instruction tuned model is used as text-completion models)\footnote{This experiment is partly motivated by Anthropic's \href{https://alignment.anthropic.com/2026/psm/}{Persona Selection Model}, particularly the discussion in Appendix~A.}. We observe a similar trajectory both when training Olmo and Qwen on the same SFT subset and when training two instances of the Qwen base model on disjoint SFT subsets sampled from the same dataset (i.e., the original Qwen and Olmo SFT subsets). These results suggest that neither differences in base model initialization nor differences in SFT training data \ddc{are necessary for the}{explain the} non-monotonic trajectory \ddc{to emerge}{} (Figure \ref{fig:dataset-and-base-model-ablation}). Furthermore, the trajectory persists when removing learning rate warmup, reducing the momentum coefficient ($\beta_1$) of AdamW, or replacing AdamW with Adafactor \cite{shazeer2018adafactoradaptivelearningrates, marek2025smallbatchsizetraining}. Finally, we observe a similar trajectory when performing SFT on an alternative dataset consisting of preferred responses from the DPO dataset. Together, these results suggest that the observed non-monotonicity in classification accuracy persists across a diverse range of generation protocols, base model initializations, training configurations, and SFT datasets. Recent work by \citet{suzuki2025naturalfingerprintslargelanguage} has shown that natural fingerprints can emerge in LLM-generated text from subtle differences in the training process such as parameter sizes, optimization settings, and even random seeds. We hypothesize that the observed inverted-V-shaped trajectory reflects the emergence of such fingerprints during the early SFT phase and their subsequent attenuation as training progresses \dd{you can mention that pinpointing this is left to future work}. Detailed experimental configurations and classification trajectories for these ablations are provided in Appendix.
-
-\noindent\textbf{Cross-stage generalization improves in the later stages of post-training.} Although our earlier results show relatively little change in inter-model distinguishability during DPO and RLVR, they do not reveal whether classifiers rely on similar distinguishing features across checkpoints \dd{here too: motivation first, finding later}. To investigate this, we train a classifier at each checkpoint and evaluate its classification accuracy across all 17 checkpoints. At first we construct a global set of prompt IDs \dd{what are prompt IDs, you've never defined it -- so this might be confusing -- although I get what you are saying} by taking the intersection of prompt IDs across both models and all checkpoints, and use the same prompt-level training, validation, and test splits throughout to ensure consistent evaluation and prevent data leakage across checkpoints. Figure~\ref{fig:cross_stage_acc_heatmap} shows the resulting cross-stage classification accuracy matrix. During the early stages of SFT, classifiers tend to achieve their highest accuracy at the checkpoints on which they are trained. However, as training progresses, the diagonal in the heatmap becomes less pronounced, with classifiers achieving comparable accuracy across neighboring checkpoints. These observations suggest that the distinguishing features of model-generated text become more stable across checkpoints in the later stages of post-training, consistent with our earlier observations during DPO and RLVR. \dd{you can punch this up too}
-
-
-% \subsection{Diversity}
-% \noindent\textbf{Semantic diversity decreases throughout post-training.}
-% We measure semantic diversity using the average pairwise cosine similarity of story embeddings, with higher similarity indicating lower diversity. For both Olmo and Qwen, we observe an overall increase in average pairwise cosine similarity across SFT, DPO, and RLVR, with the largest increase occurring during SFT. Specifically, the average similarity increases from 0.57 to 0.67 for Olmo and from 0.60 to 0.65 for Qwen during SFT. DPO and RLVR further reduce semantic diversity in both models, albeit to a lesser extent, with the average similarity reaching approximately 0.70 for both models at the final RLVR checkpoint (Figure~\ref{fig:cosine-sim}).
-
-% In contrast, lexical diversity, as measured by Self-BLEU-4, does not follow the same trajectory. During SFT and DPO, Self-BLEU-4 scores exhibit fluctuations without a consistent increasing trend across both models, whereas during RLVR, we observe a consistent increase in both models (Figure~\ref{fig:self-bleu}). These observations suggest that, as post-training progresses, stories generated by each model for a given prompt become increasingly similar in meaning, however this reduction in semantic diversity does not necessarily lead to a corresponding reduction in lexical diversity, particularly during the SFT phase.
-
-% \begin{figure}[h]
-%     \centering
-%     \includegraphics[width=\linewidth]{figures/cosine-sim.pdf}
-%     \caption{Semantic diversity across training stages as measured by average pairwise cosine similarity.}
-%     \label{fig:cosine-sim}
-
-%     \vspace{0.3cm}
-
-%     \includegraphics[width=\linewidth]{figures/self-bleu-4.pdf}
-%     \caption{Lexical diversity across training stages as measured by Self-BLEU-4 score.}
-%     \label{fig:self-bleu}
-% \end{figure}
+Figure~\ref{fig:cross_stage_acc_heatmap} shows the resulting cross-stage classification accuracy matrix. During the early stages of SFT, classifiers tend to achieve their highest accuracy at the checkpoints on which they are trained. However, as training progresses, the diagonal in the heatmap becomes less pronounced, with classifiers achieving comparable accuracy across neighboring checkpoints too. These observations suggest that the distinguishing features of model-generated text become more stable across checkpoints in the later stages of post-training, consistent with our earlier observations during DPO and RLVR.

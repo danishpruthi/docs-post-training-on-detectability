@@ -8,45 +8,6 @@
 In this section we briefly describe our experimental designs covering model-training, text generation and text classification.
 \dd{it'll help to briefly describe the approach here and then point to sections below.}
 
-\begin{figure*}[!t]
-    \centering
-
-    % First row
-    \begin{minipage}[t]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{figures/human_vs_llm_accuracy.pdf}
-        \caption{Human vs.\ LLM classification accuracy across SFT, DPO and RLVR. Shading denotes $\pm$1 standard deviation across ten prompt-level splits.
-        \dd{Figures 1-4 (or equivalent) could move to page 5, where you start describing the results.}
-        }
-        \label{fig:human-vs-llm}
-    \end{minipage}
-    \hfill
-    \begin{minipage}[t]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{figures/human_vs_synth.pdf}
-        \caption{Human vs.\ LLM classification accuracy during SFT on human-written and annotated and synthetic datasets. Shading denotes $\pm$1 standard deviation across ten prompt-level splits.}
-        \label{fig:human-vs-synth}
-    \end{minipage}
-
-    \par\medskip
-
-    % Second row
-    \begin{minipage}[t]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{figures/cross_model_gen.pdf}
-        \caption{Cross-model classification accuracy across SFT, DPO, and RLVR. Shading denotes $\pm$1 standard deviation across ten prompt-level splits.}
-        \label{fig:cross-model-gen}
-    \end{minipage}
-    \hfill
-    \begin{minipage}[t]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{figures/olmo_vs_qwen.pdf}
-        \caption{Olmo vs.\ Qwen classification accuracy across SFT, DPO, and RLVR. Shading denotes $\pm$1 standard deviation across ten prompt-level splits.}
-        \label{fig:olmo-vs-qwen}
-    \end{minipage}
-\end{figure*}
-
-
 \subsection{Model Training}
 \label{subsec:model_training}
 
@@ -71,25 +32,3 @@ To investigate how text distribution and distinguishability of text originating 
 \subsection{Classification}
 
 After generating stories from each checkpoint, we use the resulting datasets to train classifiers for different source-distinguishability tasks \dd{might help to spell it out what you mean by ``source-distinguishability'' tasks} For each classification task, we train a separate classifier for each of the 17 checkpoints per model. We split the data into training, validation, and test sets using an 80:10:10 ratio, with splits performed at the prompt-ID level \dd{unclear what this means} to prevent data leakage across sets. To reduce potential length-related biases, we truncate each story to its first 25 sentences before feeding it to the classifier. For most experiments, we use Bag-of-Words (BoW) features with logistic regression classifiers, except for the Olmo-vs-Qwen classification task, for which we additionally evaluate a ModernBERT-based classifier \cite{warner2024smarterbetterfasterlonger}. In our preliminary experiments, ModernBERT achieved very high accuracy \dd{can include a number} in distinguishing LLM-generated stories from human-written ones across most checkpoints, limiting its usefulness for resolving differences across checkpoints \dd{I'm not sure if we get to say that this is not useful for resolving differences, in fact, one may say that it is extremely useful -- it gets you a perfect score all the time! I'd say we can instead say we focus on the ease with which we are able to detect the differences, for the same reason, we deliberately use Bag-of-Words (BoW) features as inputs to the classifier.} . \ddc{We suspect that this performance can partly be attributed to the ability of ModernBERT to exploit dataset specific features in the human-written Reddit stories and we provide some evidence of this in the appendix.}{} \ddc{As our objective is not to develop a general-purpose AI-text detector, but}{We seek} to quantify how the ease of distinguishability of LLM-generated text evolves across post-training checkpoints, we use classifier accuracy as a proxy for ease of distinguishability, while acknowledging that this measure depends on the classifier being trained and its underlying feature representation.
-
-% \subsection{Diversity}
-
-% As a complementary analysis, we also evaluate how diversity of model generated stories evolves over the course of post-training where we use the same set of 17 checkpoints across SFT, DPO and RLVR phases similar to the classification setting and generate 10 responses for each prompt from a sampled set of 100 prompts. We use these texts to quantify diversity in two ways: we use an embedding model to measure semantic diversity and we use Self-BLEU-4 score to measure lexical diversity.
-
-% For each metric, at first we compute a score within each prompt and then average equally across eligible prompts at each checkpoint. Let $y_{p,i}$ denote response $i$ to prompt $p$, and let $k_p$ be the number of responses used for that prompt.
-
-% \paragraph{Embedding cosine similarity.}
-% We use the \texttt{Qwen3-Embedding-0.6B} \cite{qwen3embedding} model with a maximum input length of 2,048 tokens and use the final non-padding token representation normalizing it to unit length and thus obtaining an embedding $e_{p,i}$. We compute the mean cosine similarity over all unordered response pairs:
-% \begin{equation}
-%     \mathrm{CosSim}_p = \frac{2}{k_p(k_p-1)}
-%     \sum_{i<j} e_{p,i}^{\top} e_{p,j}.
-% \end{equation}
-% Higher scores indicate greater embedding similarity, which we use as a proxy for lower semantic diversity.
-
-% \paragraph{Self-BLEU-4.}
-% For calculating Self-BLEU-4 score \cite{zhu2018texygenbenchmarkingplatformtext}, we tokenize each response into case-sensitive word and punctuation tokens. Each response is treated as a candidate and all other responses to the same prompt are treated as references:
-% \begin{equation}
-%     \mathrm{SelfBLEU}_p = \frac{1}{k_p}\sum_{i=1}^{k_p}
-%     \mathrm{BLEU}_4\!\left(y_{p,i},\{y_{p,j}:j\ne i\}\right).
-% \end{equation}
-% We use equally weighted modified precisions for 1--4-grams, the standard brevity penalty, and NLTK's method-1 smoothing. Higher Self-BLEU-4 indicates greater overlap in wording between responses and thus lower lexical diversity.

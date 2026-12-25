@@ -13,17 +13,14 @@ Our main findings are as follows:
 
 \begin{itemize}
 
-\item We observe that model-generated text progressively becomes easier to distinguish from human-written text during SFT on synthetic data. Surprisingly, DPO and RLVR stages have comparatively little effect on detectability. However, under identical training settings, SFT on a human-written and annotated dataset yields text that is less distinguishable from human-written text than that produced by SFT on a synthetic dataset of comparable size.
+\item We observe that model-generated text becomes easier to distinguish from human-written text during SFT on synthetic data. In contrast, under identical training settings, SFT on a human-written and annotated dataset makes model-generated text harder to distinguish from human writing.
 
+\item The effects of DPO and RLVR on detectability depend on the data used during the preceding SFT stage. While both phases have comparatively little effect on detectability following synthetic-data SFT, they reverse the reduction in detectability observed during human-data SFT.
 
 \item We see an overall improvement in cross-model generalization (training a classifier in an LLM1-vs-human setting and evaluating it on LLM2-generated text) across the SFT phase while performance remains largely unchanged during the subsequent DPO and RLVR stages.
 
-
 \item SFT on disjoint datasets sampled from the same distribution does not produce a monotonic convergence between models. Instead, in the early SFT phase, model outputs become more and more distinguishable before becoming less distinguishable in the later stages of SFT. This inverted-V-shaped trend persists across all ablation settings we tested. The subsequent DPO and RLVR stages have comparatively little effect on inter-model distinguishability.
-
-
-% \item We observe an overall reduction in semantic diversity of model-generated stories across the entirety of post-training, with the largest reduction occurring in the SFT phase. However, lexical diversity of stories does not follow the same trend.
 
 \end{itemize}
 
-Our study shows how text distinguishability can be influenced by choice of training data and the different stages of post-training which may have implications for generalizability of AI-text detectors as post-training practices evolve. Our findings also indicate that focusing solely on the final checkpoint of each post-training stage can lead to an incomplete understanding of the evolution of model-generated text. In contrast, analyzing the entire training trajectory provides a more comprehensive and coherent understanding of phenomena such as distributional shifts in model-generated text. % and diversity collapse.
+Our study shows how text distinguishability can be influenced by choice of training data and the different stages of post-training, which may have implications for generalizability of AI-text detectors as post-training practices evolve. Our findings also indicate that focusing solely on the final checkpoint of each post-training stage can lead to an incomplete understanding of the evolution of model-generated text. In contrast, analyzing the entire training trajectory provides a more comprehensive and coherent understanding of distributional shifts in model-generated text.

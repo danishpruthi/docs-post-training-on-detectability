@@ -27,7 +27,7 @@ Write a creative story based on the prompt. Preserve a captivating tone, fluid w
         Random seed & 42 \\
         \bottomrule
     \end{tabular}
-    \caption{Story-generation settings shared across models and checkpoints.}
+    \caption{\textbf{Story-generation settings shared across models and checkpoints.}}
     \label{tab:story-generation}
 \end{table}
 
@@ -75,7 +75,7 @@ Prompt:
     \end{minipage}
     \end{lrbox}
     \fbox{\usebox{\generationpromptbox}}
-    \caption{Chat-format input used for post-trained checkpoints in the main experiments. Generation continues after the final assistant prefix and stops after the model emits the \texttt{<|im\_end|>} token or at the maximum generation length.}
+    \caption{\textbf{Chat-format input used for post-trained checkpoints in the main experiments.} Generation continues after the final assistant prefix and stops after the model emits the \texttt{<|im\_end|>} token or at the maximum generation length.}
     \label{fig:chat-generation-prompt}
 \end{figure}
 
@@ -98,6 +98,6 @@ Prompt:
     \end{minipage}
     \end{lrbox}
     \fbox{\usebox{\generationpromptbox}}
-    \caption{Plain-text input used for base models and for post-trained checkpoints in the base-format ablation. Generation continues after the final opening story tag and stops after the model emits the \texttt{</story>} tag or at the maximum generation length.}
+    \caption{\textbf{Plain-text input used for base models and for post-trained checkpoints in the base-format ablation.} Generation continues after the final opening story tag and stops after the model emits the \texttt{</story>} tag or at the maximum generation length.}
     \label{fig:base-generation-prompt}
 \end{figure}

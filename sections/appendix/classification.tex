@@ -31,7 +31,7 @@ The classifier configurations are summarized in Tables~\ref{tab:bow-lr-config} a
         Regularization penalty & L2 \\
         \bottomrule
     \end{tabular}
-    \caption{BoW logistic regression configuration. The vocabulary is fitted only on training text. We select $C$ separately for each run using weighted F1 score on the validation set.}
+    \caption{\textbf{BoW logistic regression configuration.} The vocabulary is fitted only on training text. We select $C$ separately for each run using weighted F1 score on the validation set.}
     \label{tab:bow-lr-config}
 \end{table}
 
@@ -58,7 +58,7 @@ The classifier configurations are summarized in Tables~\ref{tab:bow-lr-config} a
         Warmup steps & 0 \\
         \bottomrule
     \end{tabular}
-    \caption{ModernBERT classification configuration.}
+    \caption{\textbf{ModernBERT classification configuration.}}
     \label{tab:modernbert-config}
 \end{table}
 
@@ -75,38 +75,62 @@ Although we retain at most the first 25 sentences of each story for the classifi
 \end{figure}
 
 
+\begin{figure*}[!t]
+    \centering
+
+    % First row
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/inverted_v_optim_ablations.pdf}
+        \caption{}
+        \label{fig:sft-optimization-ablations}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/inverted_v_sft_on_dpo_data.pdf}
+        \caption{}
+        \label{fig:sft-preferred-dpo-results}
+    \end{subfigure}
+
+    \par\medskip
+
+    % Second row
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/inverted_v_storygen_as_base.pdf}
+        \caption{}
+        \label{fig:base-format-classification}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/inverted-v-ablation-base-model-and-dataset.pdf}
+        \caption{}
+        \label{fig:dataset-and-base-model-ablation}
+    \end{subfigure}
+
+    \caption{\textbf{Ablation studies on inter-model distinguishability during SFT.}
+    (a) Alternative SFT optimization configurations, including AdamW without warmup, AdamW with reduced momentum, and Adafactor with full-parameter fine-tuning, covering approximately 179K training examples per model.
+    (b) SFT on 100K preferred responses from the DPO dataset.
+    (c) Story generation using the same plain-text one-shot format for both base and post-trained checkpoints.
+    (d) Effects of differences in base models and SFT datasets on inter-model classification accuracy.
+    Shaded regions around the curves denote $\pm$1 standard deviation across ten prompt-level splits.}
+    \label{fig:inter-model-ablations}
+\end{figure*}
+
 \subsection{Additional Classification Results}
 \label{sec:additional-classification-results}
 
 \paragraph{SFT optimization ablations.}
-Figure~\ref{fig:sft-optimization-ablations} shows Olmo vs. Qwen classification accuracy under the alternative SFT configurations described above. Due to computational constraints, we do not train these runs for one full epoch and restrict evaluation to approximately the first 179k training examples per model. Across all three configurations, classification accuracy initially increases and subsequently declines within the evaluated range.
-
-\begin{figure}[!t]
-    \centering
-    \includegraphics[width=\columnwidth]{figures/inverted_v_optim_ablations.pdf}
-    \caption{Olmo vs. Qwen BoW classification accuracy under three alternative SFT configurations: AdamW without warmup, AdamW with reduced momentum, and Adafactor with full-parameter fine-tuning. These SFT runs cover approximately the first 179k training examples per model.}
-    \label{fig:sft-optimization-ablations}
-\end{figure}
+Figure~\ref{fig:inter-model-ablations}(a) shows Olmo vs. Qwen classification accuracy under the alternative SFT configurations described above. Due to computational constraints, we do not train these runs for one full epoch and restrict evaluation to approximately the first 179k training examples per model. Across all three configurations, classification accuracy initially increases and subsequently declines within the evaluated range.
 
 \paragraph{SFT on preferred DPO responses.}
-Figure~\ref{fig:sft-preferred-dpo-results} shows the corresponding trajectory when each model is fine-tuned on its 100K-example subset of preferred DPO responses. Classification accuracy rises from approximately 72\% for the base models to 92\% at the first evaluated SFT checkpoint, then declines to approximately 76\% after the completion of one epoch.
-
-\begin{figure}[!t]
-    \centering
-    \includegraphics[width=\columnwidth]{figures/inverted_v_sft_on_dpo_data.pdf}
-    \caption{Olmo vs. Qwen BoW classification accuracy during SFT on preferred responses from the DPO dataset, using 100K training examples per model.}
-    \label{fig:sft-preferred-dpo-results}
-\end{figure}
+Figure~\ref{fig:inter-model-ablations}(b) shows the corresponding trajectory when each model is fine-tuned on its 100K-example subset of preferred DPO responses. Classification accuracy rises from approximately 72\% for the base models to 92\% at the first evaluated SFT checkpoint, then declines to approximately 76\% after the completion of one epoch.
 
 \paragraph{Story generation without chat templates.}
-Figure~\ref{fig:base-format-classification} shows inter-model classification accuracy when the corresponding post-trained checkpoints were used to generate stories using the same plain-text one-shot format as the base models. The classification accuracy initially increases and subsequently declines in this case as well, indicating that the non-monotonic trajectory also occurs when models are being used without chat templates.
+Figure~\ref{fig:inter-model-ablations}(c) shows inter-model classification accuracy when the corresponding post-trained checkpoints were used to generate stories using the same plain-text one-shot format as the base models. The classification accuracy initially increases and subsequently declines in this case as well, indicating that the non-monotonic trajectory also occurs when models are being used without chat templates.
 
-\begin{figure}[!t]
-    \centering
-    \includegraphics[width=\columnwidth]{figures/inverted_v_storygen_as_base.pdf}
-    \caption{Olmo vs.\ Qwen BoW classification accuracy when stories are generated using the plain-text one-shot format for both base and post-trained checkpoints.}
-    \label{fig:base-format-classification}
-\end{figure}
 
 \paragraph{Cross-stage generalization.}
 Figure~\ref{fig:cross-stage-accuracy-full} provides an enlarged version of Figure~\ref{fig:cross_stage_acc_heatmap} with all 17 checkpoints. Each row corresponds to a BoW classifier trained to distinguish Olmo from Qwen at one checkpoint and evaluated across all checkpoints using the test set containing stories corresponding to the same held-out prompts.

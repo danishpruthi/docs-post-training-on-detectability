@@ -32,7 +32,7 @@
         DPO $\beta$ & --- & 0.1 \\
         \bottomrule
     \end{tabular}
-    \caption{SFT and DPO hyperparameters shared by Olmo and Qwen in the main experiments. In SFT we use cross-entropy loss computed only over assistant responses, and in DPO we use the sigmoid preference loss.}
+    \caption{\textbf{SFT and DPO hyperparameters shared by Olmo and Qwen in the main experiments.} In SFT we use cross-entropy loss computed only over assistant responses, and in DPO we use the sigmoid preference loss.}
     \label{tab:sft-dpo-config}
 \end{table}
 
@@ -68,12 +68,12 @@
         Importance sampling ratio cap & 2.0 \\
         \bottomrule
     \end{tabular}
-    \caption{RLVR hyperparameters. A total of 400 optimizer updates correspond to 12,800 prompts per model.}
+    \caption{\textbf{RLVR hyperparameters}. A total of 400 optimizer updates correspond to 12,800 prompts per model.}
     \label{tab:rlvr-config}
 \end{table}
 
 \paragraph{Human-data SFT and matched synthetic-data comparison.}
-For SFT on the human-written and annotated mixture, we retain the main SFT hyperparameters in Table~\ref{tab:sft-dpo-config}. Both models are trained for one epoch over their respective human-data subsets, completing 545 optimizer steps. For the synthetic-data comparison, we retain the same hyperparameters and limit training on each model's 1M-example synthetic subset to 545 optimizer updates. This corresponds to 139,520 training examples per model, approximately matching the size of the human-data subsets.
+For SFT on the human-written and annotated mixture, we retain the main SFT hyperparameters in Table~\ref{tab:sft-dpo-config}. Both models are trained for one epoch over their respective human-data subsets, completing 545 optimizer steps. For the synthetic-data comparison, we retain the same hyperparameters and limit training on each model's 1M-example synthetic subset to 545 optimizer updates. This corresponds to 139,520 training examples per model, approximately matching the size of the human-data subsets. Starting from these SFT checkpoints, we perform DPO on 100K preference pairs followed by RLVR on approximately 10K prompts, using the same hyperparameters reported in Tables~\ref{tab:sft-dpo-config} and~\ref{tab:rlvr-config}, respectively.
 
 \subsubsection{SFT Training Ablations}
 To examine whether the inverted-V-shaped trajectory observed in the inter-model distinguishability experiments depends on any SFT training configuration or dataset, we consider four additional settings for both Olmo and Qwen. For the three optimization ablations, we restrict our analysis to checkpoints corresponding to approximately 179,000 training examples. We additionally examine SFT on preferred DPO responses using 100,000 examples per model. These settings use a maximum sequence length of 2,048 tokens, BF16 precision, assistant-only cross-entropy loss, and a linear learning-rate scheduler similar to our main SFT-1M run.
@@ -95,7 +95,7 @@ corresponding to a total of 391 optimizer updates.
 \subsection{Benchmark Evaluation}
 \label{sec:benchmark-evaluation}
 
-We evaluate the base models and the final checkpoints from SFT, DPO and RLVR stages using LM Evaluation Harness \cite{eval-harness}. For post-trained checkpoints, we merge the corresponding LoRA adapters in sequential order and evaluate the resulting model using the Hugging Face backend with the corresponding model-family's chat template. We retain each task's default prompts, few-shot settings, and scoring procedures. We summarize the benchmark scores in Table~\ref{tab:benchmark-results}. We observe that SFT substantially improves IFEval performance for both models, while DPO and RLVR yield further improvements on mathematical reasoning benchmarks. During RLVR, MATH-500 scores increase by 14 percentage points for Olmo and 5 percentage points for Qwen. Improvements are not uniform across tasks: MMLU scores decrease relative to the base models, while coding and BBH results vary across stages.
+We evaluate the base models and the final checkpoints from SFT, DPO and RLVR stages using LM Evaluation Harness \cite{eval-harness}. For post-trained checkpoints, we merge the corresponding LoRA adapters in sequential order and evaluate the resulting model using the Hugging Face backend with the corresponding model-family's chat template. We retain each task's default prompts, few-shot settings, and scoring procedures. We summarize the benchmark scores in Table~\ref{tab:benchmark-results}. We observe that SFT substantially improves IFEval performance for both models, while DPO and RLVR yield further improvements on mathematical reasoning benchmarks. During RLVR, MATH-500 scores increase by 14 percentage points for Olmo and 5 percentage points for Qwen. Improvements are not uniform across tasks: MMLU scores decrease relative to the base models, while coding and BBH scores vary across stages.
 
 \begin{table*}[!t]
     \centering

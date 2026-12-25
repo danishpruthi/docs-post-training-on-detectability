@@ -337,3 +337,5 @@ auto/*
 
 .deprecated
 .vscode
+.DS_Store
+*.mtc
