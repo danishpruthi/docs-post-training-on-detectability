@@ -123,7 +123,7 @@ Although we retain at most the first 25 sentences of each story for the classifi
 \label{sec:additional-classification-results}
 
 \paragraph{SFT optimization ablations.}
-Figure~\ref{fig:inter-model-ablations}(a) shows Olmo vs. Qwen classification accuracy under the alternative SFT configurations described above. Due to computational constraints, we do not train these runs for one full epoch and restrict evaluation to approximately the first 179k training examples per model. Across all three configurations, classification accuracy initially increases and subsequently declines within the evaluated range.
+Figure~\ref{fig:inter-model-ablations}(a) shows Olmo vs. Qwen classification accuracy under the alternative SFT configurations described above. Due to computational constraints, we do not train these runs for one full epoch and restrict evaluation to approximately the first 179K training examples per model. Across all three configurations, classification accuracy initially increases and subsequently declines within the evaluated range.
 
 \paragraph{SFT on preferred DPO responses.}
 Figure~\ref{fig:inter-model-ablations}(b) shows the corresponding trajectory when each model is fine-tuned on its 100K-example subset of preferred DPO responses. Classification accuracy rises from approximately 72\% for the base models to 92\% at the first evaluated SFT checkpoint, then declines to approximately 76\% after the completion of one epoch.
