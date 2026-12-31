@@ -82,14 +82,14 @@ Although we retain at most the first 25 sentences of each story for the classifi
     \begin{subfigure}[t]{0.48\textwidth}
         \centering
         \includegraphics[width=\linewidth]{figures/inverted_v_optim_ablations.pdf}
-        \caption{}
+        \caption{SFT optimization ablations}
         \label{fig:sft-optimization-ablations}
     \end{subfigure}
     \hfill
     \begin{subfigure}[t]{0.48\textwidth}
         \centering
         \includegraphics[width=\linewidth]{figures/inverted_v_sft_on_dpo_data.pdf}
-        \caption{}
+        \caption{SFT on preferred DPO responses}
         \label{fig:sft-preferred-dpo-results}
     \end{subfigure}
 
@@ -99,14 +99,14 @@ Although we retain at most the first 25 sentences of each story for the classifi
     \begin{subfigure}[t]{0.48\textwidth}
         \centering
         \includegraphics[width=\linewidth]{figures/inverted_v_storygen_as_base.pdf}
-        \caption{}
+        \caption{Plain-text one-shot story generation}
         \label{fig:base-format-classification}
     \end{subfigure}
     \hfill
     \begin{subfigure}[t]{0.48\textwidth}
         \centering
         \includegraphics[width=\linewidth]{figures/inverted-v-ablation-base-model-and-dataset.pdf}
-        \caption{}
+        \caption{Base model and SFT dataset ablations}
         \label{fig:dataset-and-base-model-ablation}
     \end{subfigure}
 
@@ -126,7 +126,7 @@ Although we retain at most the first 25 sentences of each story for the classifi
 Figure~\ref{fig:inter-model-ablations}(a) shows Olmo vs. Qwen classification accuracy under the alternative SFT configurations described above. Due to computational constraints, we do not train these runs for one full epoch and restrict evaluation to approximately the first 179K training examples per model. Across all three configurations, classification accuracy initially increases and subsequently declines within the evaluated range.
 
 \paragraph{SFT on preferred DPO responses.}
-Figure~\ref{fig:inter-model-ablations}(b) shows the corresponding trajectory when each model is fine-tuned on its 100K-example subset of preferred DPO responses. Classification accuracy rises from approximately 72\% for the base models to 92\% at the first evaluated SFT checkpoint, then declines to approximately 76\% after the completion of one epoch.
+Figure~\ref{fig:inter-model-ablations}(b) shows the corresponding trajectory when each model is fine-tuned on its 100K-example subset of preferred DPO responses. Classification accuracy rises from approximately 72.1\% for the base models to 91.7\% at the first evaluated SFT checkpoint, then declines to approximately 76.4\% after the completion of one epoch.
 
 \paragraph{Story generation without chat templates.}
 Figure~\ref{fig:inter-model-ablations}(c) shows inter-model classification accuracy when the corresponding post-trained checkpoints were used to generate stories using the same plain-text one-shot format as the base models. The classification accuracy initially increases and subsequently declines in this case as well, indicating that the non-monotonic trajectory also occurs when models are being used without chat templates.

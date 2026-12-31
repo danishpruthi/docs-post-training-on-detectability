@@ -2,8 +2,24 @@
 \section{Related Work}
 \label{sec:related}
 
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/overview_image.pdf}
+    \caption{\textbf{Overview of our experimental approach.}
+    We post-train two 7B base models, Olmo-3 and Qwen-2.5,
+    through SFT, DPO, and RLVR. Using a shared set of creative
+    writing prompts, we generate stories at multiple checkpoints
+    throughout post-training. We then train lexical classifiers
+    at each checkpoint to distinguish model-generated stories
+    from human-written ones and to distinguish stories generated
+    by the two models from one another.}
+    \label{fig:overview}
+\end{figure*}
+
+
 \textbf{AI-generated text detection.}
 Existing approaches of detecting AI-generated text range from statistical techniques  \cite{gehrmann2019gltrstatisticaldetectionvisualization, mitchell2023detectgptzeroshotmachinegeneratedtext, hans2024spottingllmsbinocularszeroshot} to supervised approaches that formulate the detection task as a binary classification problem and train transformer-based classifiers in a supervised manner \cite{glickenhaus2026pangram4technicalreport, adam2026gptzerorobustdetectionllmgenerated}. \citet{thai2025editlensquantifyingextentai} focused on AI-edited text and trained EditLens, a regression model that predicts the extent of AI editing in a given text. Furthermore, recent work by \citet{desai2026frontiermodelsneedtext} suggests that frontier language models themselves can distinguish between human-written and AI-generated text with surprisingly high accuracy using only a simple zero-shot prompt. A parallel line of research has explored watermarking techniques that embed statistically detectable signals into model-generated text during generation while aiming to preserve its quality \cite{kirchenbauer2024watermarklargelanguagemodels, kuditipudi2024robustdistortionfreewatermarkslanguage, bakshi2026openstampwatermarkopensourcelanguage}.
+
 
 \textbf{Linguistic characteristics and model fingerprints.}
 Despite their ability to generate fluent and coherent text, LLMs are also known to exhibit distinct linguistic and stylistic patterns that distinguish their outputs from human writing \cite{juzek2024doeschatgptdelvemuch}. \citet{mcgovern2024largelanguagemodelsleaving} have shown that LLMs exhibit distinctive writing styles that can be captured through lexical and syntactic features and effectively used for text detection. \citet{Reinhart_2025} showed that LLMs favor particular grammatical structures and struggle to reproduce human stylistic variation. Distinctive linguistic characteristics are not limited to differences between human-written and LLM-generated text. \citet{suzuki2025naturalfingerprintslargelanguage} demonstrated that LLMs develop distinctive natural fingerprints even when trained on the same data, showing that subtle differences in the training process can give rise to distinguishable model outputs.

@@ -9,7 +9,8 @@
 *.fmt
 *.fot
 *.cb
-*.pdf
+# *.pdf
+acl.pdf
 *.cb2
 .*.lb
 
